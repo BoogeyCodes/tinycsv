@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>tinycsv Workbench</title>
+    <meta
+      name="description"
+      content="An interactive workbench for the tinycsv RFC 4180 parser: paste CSV/TSV, tune options, inspect columns and round-trip back out."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">⌗</span>
+        <div>
+          <h1>tinycsv <span class="accent">Workbench</span></h1>
+          <p class="tagline">
+            An RFC 4180 CSV parser you can see working — paste, tune, inspect, round-trip.
+          </p>
+        </div>
+      </div>
+      <button id="share" class="btn ghost" type="button" title="Copy a shareable link">
+        Copy share link
+      </button>
+    </header>
+
+    <main class="layout">
+      <!-- Input column -->
+      <section class="panel input">
+        <div class="panel-head">
+          <h2>Input</h2>
+          <div class="samples" id="samples"></div>
+        </div>
+        <div class="io-actions">
+          <label class="btn ghost file">
+            Upload file
+            <input id="file" type="file" accept=".csv,.tsv,.txt,text/*" hidden />
+          </label>
+          <button id="clear" class="btn ghost" type="button">Clear</button>
+          <span class="muted" id="input-size"></span>
+        </div>
+        <textarea
+          id="csv"
+          class="editor"
+          spellcheck="false"
+          placeholder="Paste CSV or TSV here, upload a file, or load a sample above…"
+        ></textarea>
+      </section>
+
+      <!-- Controls column -->
+      <section class="panel controls">
+        <h2>Parse options</h2>
+        <div class="control">
+          <span class="control-label">Delimiter</span>
+          <div class="seg" id="delim-presets"></div>
+          <div class="row">
+            <input id="delim-custom" class="text-in short" maxlength="3" placeholder="custom" />
+            <button id="autodetect" class="btn ghost" type="button">Auto-detect</button>
+          </div>
+          <span class="muted" id="delim-note"></span>
+        </div>
+
+        <div class="control">
+          <span class="control-label">Quote char</span>
+          <input id="quote" class="text-in short" maxlength="1" value='"' />
+        </div>
+
+        <div class="control">
+          <span class="control-label">Comment char</span>
+          <input id="comment" class="text-in short" maxlength="1" placeholder="none" />
+        </div>
+
+        <label class="toggle">
+          <input id="header" type="checkbox" checked />
+          <span>First row is header</span>
+        </label>
+        <label class="toggle">
+          <input id="trim" type="checkbox" />
+          <span>Trim unquoted whitespace</span>
+        </label>
+        <label class="toggle">
+          <input id="skip-empty" type="checkbox" checked />
+          <span>Skip empty lines</span>
+        </label>
+
+        <h2 class="mt">Export options</h2>
+        <div class="control">
+          <span class="control-label">Output delimiter</span>
+          <div class="seg" id="out-delim-presets"></div>
+        </div>
+        <div class="control">
+          <span class="control-label">Line ending</span>
+          <div class="seg" id="newline-presets"></div>
+        </div>
+        <label class="toggle">
+          <input id="quote-all" type="checkbox" />
+          <span>Quote every field</span>
+        </label>
+      </section>
+
+      <!-- Output column -->
+      <section class="panel output">
+        <div class="panel-head">
+          <h2>Parsed table</h2>
+          <div class="stat-chips" id="summary"></div>
+        </div>
+        <div class="table-wrap" id="table-wrap"></div>
+
+        <h2 class="mt">Column insights</h2>
+        <div class="stats-grid" id="stats"></div>
+
+        <div class="panel-head mt">
+          <h2>Round-trip output</h2>
+          <div class="io-actions">
+            <button id="copy" class="btn ghost" type="button">Copy</button>
+            <a id="download" class="btn ghost" download="tinycsv-export.csv">Download .csv</a>
+          </div>
+        </div>
+        <textarea id="out" class="editor out" spellcheck="false" readonly></textarea>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>tinycsv — a zero-dependency RFC 4180 parser &amp; stringifier.</span>
+      <span class="muted" id="toast" aria-live="polite"></span>
+    </footer>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
