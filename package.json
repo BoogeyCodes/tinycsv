@@ -1,6 +1,6 @@
 {
   "name": "tinycsv",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A tiny, zero-dependency RFC 4180 CSV parser and stringifier for TypeScript: quoted fields, escapes, custom delimiters, and object mapping.",
   "type": "module",
   "main": "./dist/index.cjs",

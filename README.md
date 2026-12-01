@@ -23,6 +23,44 @@ stringify([['a', 'b'], ['has,comma', 'ok']])
 // 'a,b\n"has,comma",ok'
 ```
 
+## tinycsv Workbench
+
+A small interactive web app ships alongside the library so you can *see* the parser
+working. Paste or upload CSV/TSV (or load one of the built-in samples), tune every
+parse option live, and watch the parsed table, column insights and round-tripped
+output update as you type.
+
+![tinycsv Workbench](docs/workbench.png)
+
+- **Parse controls** map 1:1 to `ParseOptions`: delimiter presets (comma / tab /
+  semicolon / pipe) plus a custom field and an **auto-detect** that sniffs the most
+  likely delimiter, quote char, comment char, trim, skip-empty-lines and a
+  "first row is header" toggle.
+- **Ragged-row detection** flags rows whose field count differs from the header /
+  modal width — the real bug a CSV tool should surface, not hide.
+- **Column insights** infer a type (integer / number / boolean / date / text /
+  empty) per column and show fill rate, distinct count and numeric min/max.
+- **Round-trip export** re-emits the parsed table with full `StringifyOptions`
+  (output delimiter, `quoteAll`, LF/CRLF) and a copy / download button, proving
+  `parse → stringify` is lossless.
+- **Shareable links** encode the options (and small inputs) into the URL.
+
+All of the logic lives in a DOM-free `web/model.ts` that imports the library and is
+unit-tested exactly like it; the DOM layer only renders the model.
+
+```bash
+npm install
+npm run dev          # start the workbench on a local dev server
+npm run build:web    # build the static app into dist-web/
+```
+
+The app is also packaged as a container (multi-stage Node build served by nginx):
+
+```bash
+docker build -t tinycsv-workbench .
+docker run --rm -p 8080:80 tinycsv-workbench   # http://localhost:8080
+```
+
 ## Why
 
 CSV looks trivial until a field contains a comma, a quote or a newline — then `split(',')` breaks, and
@@ -68,13 +106,15 @@ parse('a\tb\n1\t2', { delimiter: '\t' })   // [['a','b'], ['1','2']]
 
 ```bash
 npm install
-npm test            # 19 tests across parse, stringify and round-tripping
+npm test            # parse, stringify, round-trip and workbench-model tests
 npm run build       # ESM + CJS + .d.ts via tsup
 ```
 
 Tests cover quoted fields with commas and newlines, doubled-quote escapes, CRLF/CR endings, empty
 fields and lines, custom delimiters, trimming, trailing fields, object mapping, selective quoting, and
-a parse/stringify round trip. CI runs on Linux and Windows across Node 18/20/22.
+a parse/stringify round trip — plus the workbench model: delimiter auto-detect, ragged-row detection,
+column type inference and stats, round-trip export and URL state encode/decode. CI runs on Linux and
+Windows across Node 18/20/22, and typechecks and builds the web app.
 
 ## Ideas for later
 
