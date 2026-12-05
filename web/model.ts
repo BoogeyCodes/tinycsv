@@ -4,6 +4,18 @@ import {
   type ParseOptions,
   type StringifyOptions,
 } from '../src/index.js'
+import {
+  decodePipeline,
+  encodePipeline,
+  type GroupSpec,
+  type JoinSpec,
+  type PipelineOp,
+  type Table,
+} from './transform.js'
+
+// Re-export the Studio engine so the whole model surface lives behind
+// `web/model.ts` and is unit-tested as one unit.
+export * from './transform.js'
 
 /** Inferred, coarse-grained value type for a column. */
 export type ColumnType =
@@ -47,7 +59,18 @@ export interface WorkbenchView {
 /** How the output newline is represented in shareable state. */
 export type NewlineKind = 'lf' | 'crlf'
 
-/** The complete, serialisable state of the workbench. */
+/** The Studio panels the UI can show. */
+export type StudioTab = 'source' | 'pipeline' | 'groupjoin' | 'charts' | 'export'
+
+export const STUDIO_TABS: readonly StudioTab[] = [
+  'source',
+  'pipeline',
+  'groupjoin',
+  'charts',
+  'export',
+]
+
+/** The complete, serialisable state of the Studio session. */
 export interface WorkbenchState {
   csv: string
   delimiter: string
@@ -59,6 +82,16 @@ export interface WorkbenchState {
   outDelimiter: string
   outNewline: NewlineKind
   quoteAll: boolean
+  /** The ordered transform pipeline applied to the parsed table. */
+  pipeline: PipelineOp[]
+  /** Active group-by specification, or null when not grouping. */
+  groupSpec: GroupSpec | null
+  /** Active join specification, or null when not joining. */
+  joinSpec: JoinSpec | null
+  /** A second dataset to join against (inlined into the link when small). */
+  csv2: string
+  /** The panel the UI is showing. */
+  tab: StudioTab
 }
 
 /** The delimiter candidates the auto-detector considers, best-first on ties. */
@@ -212,6 +245,11 @@ const STATE_KEYS: readonly (keyof WorkbenchState)[] = [
   'outDelimiter',
   'outNewline',
   'quoteAll',
+  'pipeline',
+  'groupSpec',
+  'joinSpec',
+  'csv2',
+  'tab',
 ]
 
 /**
@@ -239,6 +277,13 @@ export function encodeState(
   push('od', state.outDelimiter)
   push('nl', state.outNewline)
   push('qa', state.quoteAll ? '1' : '0')
+  if (state.pipeline.length > 0) push('p', encodePipeline(state.pipeline))
+  if (state.groupSpec) push('g', JSON.stringify(state.groupSpec))
+  if (state.joinSpec) push('j', JSON.stringify(state.joinSpec))
+  if (state.csv2 !== '' && byteLength(state.csv2) <= maxCsvBytes) {
+    push('csv2', state.csv2)
+  }
+  push('tab', state.tab)
   return parts.join('&')
 }
 
@@ -275,7 +320,50 @@ export function decodeState(query: string): Partial<WorkbenchState> {
     if (nl === 'lf' || nl === 'crlf') out.outNewline = nl
   }
   if (map.has('qa')) out.quoteAll = map.get('qa') === '1'
+  if (map.has('p')) out.pipeline = decodePipeline(map.get('p')!)
+  if (map.has('g')) out.groupSpec = parseGroupSpec(map.get('g')!)
+  if (map.has('j')) out.joinSpec = parseJoinSpec(map.get('j')!)
+  if (map.has('csv2')) out.csv2 = map.get('csv2')!
+  if (map.has('tab')) {
+    const tab = map.get('tab')
+    if (STUDIO_TABS.includes(tab as StudioTab)) out.tab = tab as StudioTab
+  }
   return out
+}
+
+/** Parse a group-by spec from JSON, returning null when it is malformed. */
+function parseGroupSpec(text: string): GroupSpec | null {
+  try {
+    const value = JSON.parse(text) as GroupSpec
+    if (
+      value &&
+      typeof value.column === 'string' &&
+      Array.isArray(value.aggregations)
+    ) {
+      return value
+    }
+  } catch {
+    /* ignore malformed links */
+  }
+  return null
+}
+
+/** Parse a join spec from JSON, returning null when it is malformed. */
+function parseJoinSpec(text: string): JoinSpec | null {
+  try {
+    const value = JSON.parse(text) as JoinSpec
+    if (
+      value &&
+      typeof value.leftKey === 'string' &&
+      typeof value.rightKey === 'string' &&
+      (value.type === 'inner' || value.type === 'left')
+    ) {
+      return value
+    }
+  } catch {
+    /* ignore malformed links */
+  }
+  return null
 }
 
 /** Merge decoded partial state over defaults into a complete state. */
@@ -297,6 +385,11 @@ export function mergeState(
 /** Turn the chosen newline kind into the literal string the library expects. */
 export function newlineFor(kind: NewlineKind): string {
   return kind === 'crlf' ? '\r\n' : '\n'
+}
+
+/** Project a parsed view into the plain {@link Table} the Studio engine folds over. */
+export function viewToTable(view: WorkbenchView): Table {
+  return { headers: view.headers.slice(), rows: view.rows.map((r) => r.slice()) }
 }
 
 // --- internals -------------------------------------------------------------
