@@ -67,4 +67,55 @@ date,temperature,humidity,note
 
 2026-11-21,,80,sensor offline`,
   },
+  {
+    id: 'sales',
+    label: 'Sales (for pipelines)',
+    description: 'An orders table with regions, categories and amounts — great for filtering, grouping and charting.',
+    delimiter: ',',
+    comment: '',
+    firstRowIsHeader: true,
+    text: `order,region,category,units,price
+1001,North,Widgets,4,19.99
+1002,South,Gadgets,2,49.5
+1003,North,Widgets,10,19.99
+1004,East,Brackets,25,4.25
+1005,West,Gadgets,1,49.5
+1006,North,Brackets,40,4.25
+1007,South,Widgets,6,19.99
+1008,East,Gadgets,3,49.5
+1009,West,Widgets,8,19.99
+1010,North,Gadgets,5,49.5
+1011,South,Brackets,12,4.25
+1012,East,Widgets,7,19.99`,
+  },
+]
+
+/** Second datasets that pair with the samples above for join demos. */
+export const JOIN_SAMPLES: readonly Sample[] = [
+  {
+    id: 'roles',
+    label: 'Roles → dept',
+    description: 'Join onto the Simple CSV sample on the "role" column.',
+    delimiter: ',',
+    comment: '',
+    firstRowIsHeader: true,
+    text: `role,department,salary_band
+Engineer,Product,B
+Designer,Product,C
+Manager,Operations,A
+Analyst,Finance,C`,
+  },
+  {
+    id: 'regions',
+    label: 'Region → lead',
+    description: 'Join onto the Sales sample on the "region" column.',
+    delimiter: ',',
+    comment: '',
+    firstRowIsHeader: true,
+    text: `region,lead,target
+North,Ayesha,500
+South,Bilal,350
+East,Chen,400
+West,Dara,300`,
+  },
 ]
