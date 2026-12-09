@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tinycsv Workbench</title>
+    <title>tinycsv Studio</title>
     <meta
       name="description"
-      content="An interactive workbench for the tinycsv RFC 4180 parser: paste CSV/TSV, tune options, inspect columns and round-trip back out."
+      content="An in-browser CSV data workbench built on the tinycsv RFC 4180 parser: parse, transform with a pipeline, group, join, chart and export — all round-trip safe."
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -15,9 +15,9 @@
       <div class="brand">
         <span class="logo">⌗</span>
         <div>
-          <h1>tinycsv <span class="accent">Workbench</span></h1>
+          <h1>tinycsv <span class="accent">Studio</span></h1>
           <p class="tagline">
-            An RFC 4180 CSV parser you can see working — paste, tune, inspect, round-trip.
+            An in-browser CSV workbench — parse, transform, group, join, chart and export.
           </p>
         </div>
       </div>
@@ -26,99 +26,197 @@
       </button>
     </header>
 
-    <main class="layout">
-      <!-- Input column -->
-      <section class="panel input">
-        <div class="panel-head">
-          <h2>Input</h2>
-          <div class="samples" id="samples"></div>
+    <nav class="tabbar" id="tabbar" aria-label="Studio panels"></nav>
+
+    <main class="studio">
+      <!-- Source panel ---------------------------------------------------- -->
+      <section class="tabpanel" id="panel-source">
+        <div class="grid-source">
+          <section class="panel input">
+            <div class="panel-head">
+              <h2>Input</h2>
+              <div class="samples" id="samples"></div>
+            </div>
+            <div class="io-actions">
+              <label class="btn ghost file">
+                Upload file
+                <input id="file" type="file" accept=".csv,.tsv,.txt,text/*" hidden />
+              </label>
+              <button id="clear" class="btn ghost" type="button">Clear</button>
+              <span class="muted" id="input-size"></span>
+            </div>
+            <textarea
+              id="csv"
+              class="editor"
+              spellcheck="false"
+              placeholder="Paste CSV or TSV here, upload a file, or load a sample above…"
+            ></textarea>
+          </section>
+
+          <section class="panel controls">
+            <h2>Parse options</h2>
+            <div class="control">
+              <span class="control-label">Delimiter</span>
+              <div class="seg" id="delim-presets"></div>
+              <div class="row">
+                <input id="delim-custom" class="text-in short" maxlength="3" placeholder="custom" />
+                <button id="autodetect" class="btn ghost" type="button">Auto-detect</button>
+              </div>
+              <span class="muted" id="delim-note"></span>
+            </div>
+
+            <div class="control">
+              <span class="control-label">Quote char</span>
+              <input id="quote" class="text-in short" maxlength="1" value='"' />
+            </div>
+
+            <div class="control">
+              <span class="control-label">Comment char</span>
+              <input id="comment" class="text-in short" maxlength="1" placeholder="none" />
+            </div>
+
+            <label class="toggle">
+              <input id="header" type="checkbox" checked />
+              <span>First row is header</span>
+            </label>
+            <label class="toggle">
+              <input id="trim" type="checkbox" />
+              <span>Trim unquoted whitespace</span>
+            </label>
+            <label class="toggle">
+              <input id="skip-empty" type="checkbox" checked />
+              <span>Skip empty lines</span>
+            </label>
+          </section>
+
+          <section class="panel preview">
+            <div class="panel-head">
+              <h2>Parsed table</h2>
+              <div class="stat-chips" id="summary"></div>
+            </div>
+            <div class="table-wrap" id="source-table"></div>
+            <h2 class="mt">Column insights</h2>
+            <div class="stats-grid" id="stats"></div>
+          </section>
         </div>
-        <div class="io-actions">
-          <label class="btn ghost file">
-            Upload file
-            <input id="file" type="file" accept=".csv,.tsv,.txt,text/*" hidden />
-          </label>
-          <button id="clear" class="btn ghost" type="button">Clear</button>
-          <span class="muted" id="input-size"></span>
-        </div>
-        <textarea
-          id="csv"
-          class="editor"
-          spellcheck="false"
-          placeholder="Paste CSV or TSV here, upload a file, or load a sample above…"
-        ></textarea>
       </section>
 
-      <!-- Controls column -->
-      <section class="panel controls">
-        <h2>Parse options</h2>
-        <div class="control">
-          <span class="control-label">Delimiter</span>
-          <div class="seg" id="delim-presets"></div>
-          <div class="row">
-            <input id="delim-custom" class="text-in short" maxlength="3" placeholder="custom" />
-            <button id="autodetect" class="btn ghost" type="button">Auto-detect</button>
-          </div>
-          <span class="muted" id="delim-note"></span>
-        </div>
+      <!-- Pipeline panel -------------------------------------------------- -->
+      <section class="tabpanel" id="panel-pipeline" hidden>
+        <div class="grid-two">
+          <section class="panel">
+            <h2>Build a pipeline</h2>
+            <p class="muted panel-intro">
+              Operations apply in order to the parsed table. An invalid step stops the
+              run and reports why — it never crashes the table.
+            </p>
+            <div id="op-builder"></div>
+            <h2 class="mt">Pipeline</h2>
+            <div id="op-list" class="op-list"></div>
+          </section>
 
-        <div class="control">
-          <span class="control-label">Quote char</span>
-          <input id="quote" class="text-in short" maxlength="1" value='"' />
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Result</h2>
+              <div class="stat-chips" id="pipeline-summary"></div>
+            </div>
+            <div id="pipeline-error" class="error-banner" hidden></div>
+            <div class="table-wrap" id="pipeline-table"></div>
+          </section>
         </div>
-
-        <div class="control">
-          <span class="control-label">Comment char</span>
-          <input id="comment" class="text-in short" maxlength="1" placeholder="none" />
-        </div>
-
-        <label class="toggle">
-          <input id="header" type="checkbox" checked />
-          <span>First row is header</span>
-        </label>
-        <label class="toggle">
-          <input id="trim" type="checkbox" />
-          <span>Trim unquoted whitespace</span>
-        </label>
-        <label class="toggle">
-          <input id="skip-empty" type="checkbox" checked />
-          <span>Skip empty lines</span>
-        </label>
-
-        <h2 class="mt">Export options</h2>
-        <div class="control">
-          <span class="control-label">Output delimiter</span>
-          <div class="seg" id="out-delim-presets"></div>
-        </div>
-        <div class="control">
-          <span class="control-label">Line ending</span>
-          <div class="seg" id="newline-presets"></div>
-        </div>
-        <label class="toggle">
-          <input id="quote-all" type="checkbox" />
-          <span>Quote every field</span>
-        </label>
       </section>
 
-      <!-- Output column -->
-      <section class="panel output">
-        <div class="panel-head">
-          <h2>Parsed table</h2>
-          <div class="stat-chips" id="summary"></div>
+      <!-- Group &amp; Join panel ------------------------------------------ -->
+      <section class="tabpanel" id="panel-groupjoin" hidden>
+        <div class="grid-two">
+          <section class="panel">
+            <h2>Group &amp; aggregate</h2>
+            <p class="muted panel-intro">
+              Group the pipeline result by one column and aggregate others.
+            </p>
+            <div id="group-builder"></div>
+            <div class="panel-head mt">
+              <h3 class="subhead">Grouped result</h3>
+              <div class="stat-chips" id="group-summary"></div>
+            </div>
+            <div class="table-wrap" id="group-table"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Join a second dataset</h2>
+            <p class="muted panel-intro">
+              Inner- or left-join a second CSV onto the pipeline result on a key column.
+            </p>
+            <div class="io-actions">
+              <span class="muted">Second dataset</span>
+              <div class="samples" id="samples2"></div>
+            </div>
+            <textarea
+              id="csv2"
+              class="editor small"
+              spellcheck="false"
+              placeholder="Paste a second CSV to join…"
+            ></textarea>
+            <div id="join-builder"></div>
+            <div class="panel-head mt">
+              <h3 class="subhead">Joined result</h3>
+              <div class="stat-chips" id="join-summary"></div>
+            </div>
+            <div class="table-wrap" id="join-table"></div>
+          </section>
         </div>
-        <div class="table-wrap" id="table-wrap"></div>
+      </section>
 
-        <h2 class="mt">Column insights</h2>
-        <div class="stats-grid" id="stats"></div>
-
-        <div class="panel-head mt">
-          <h2>Round-trip output</h2>
-          <div class="io-actions">
-            <button id="copy" class="btn ghost" type="button">Copy</button>
-            <a id="download" class="btn ghost" download="tinycsv-export.csv">Download .csv</a>
+      <!-- Charts panel ---------------------------------------------------- -->
+      <section class="tabpanel" id="panel-charts" hidden>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Column charts</h2>
+            <div class="stat-chips" id="charts-banner"></div>
           </div>
+          <p class="muted panel-intro">
+            Numeric columns become histograms; categorical columns show their
+            top values. Charts reflect the current pipeline result.
+          </p>
+          <div class="charts-grid" id="charts-grid"></div>
+        </section>
+      </section>
+
+      <!-- Export panel ---------------------------------------------------- -->
+      <section class="tabpanel" id="panel-export" hidden>
+        <div class="grid-two">
+          <section class="panel">
+            <h2>Export format</h2>
+            <div class="seg wide" id="format-presets"></div>
+            <p class="muted" id="format-note"></p>
+
+            <h2 class="mt">Output options</h2>
+            <div class="control">
+              <span class="control-label">Output delimiter</span>
+              <div class="seg" id="out-delim-presets"></div>
+            </div>
+            <div class="control">
+              <span class="control-label">Line ending</span>
+              <div class="seg" id="newline-presets"></div>
+            </div>
+            <label class="toggle">
+              <input id="quote-all" type="checkbox" />
+              <span>Quote every field</span>
+            </label>
+            <div class="io-actions mt">
+              <button id="copy" class="btn ghost" type="button">Copy</button>
+              <a id="download" class="btn ghost" download="tinycsv-export.csv">Download</a>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Output</h2>
+              <div class="stat-chips" id="export-summary"></div>
+            </div>
+            <textarea id="out" class="editor out tall" spellcheck="false" readonly></textarea>
+          </section>
         </div>
-        <textarea id="out" class="editor out" spellcheck="false" readonly></textarea>
       </section>
     </main>
 
