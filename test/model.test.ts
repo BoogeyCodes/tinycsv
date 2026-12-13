@@ -160,6 +160,11 @@ describe('shareable state', () => {
     outDelimiter: ';',
     outNewline: 'crlf',
     quoteAll: true,
+    pipeline: [],
+    groupSpec: null,
+    joinSpec: null,
+    csv2: '',
+    tab: 'source',
   }
 
   it('round-trips through encode and decode', () => {
