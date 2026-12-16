@@ -4,6 +4,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+- **tinycsv Studio**: the web app grows from a single-view workbench into a full
+  in-browser CSV data workbench, organised into Source / Pipeline / Group & Join /
+  Charts / Export panels.
+  - **Transform pipeline**: an ordered, foldable list of pure operations —
+    `filter` (`= ≠ contains > < ≥ ≤`), numeric-aware `sort`, `select` (keep +
+    reorder), `rename`, `derive` (a small `operand OP operand` expression grammar
+    over columns and literals, numeric `+ - * /` and string `&`) and `limit`.
+    An invalid step stops the run and surfaces a clear error instead of crashing.
+  - **Group-by aggregation** with count / sum / mean / min / max.
+  - **Join** a second pasted CSV (inner or left) on a key column.
+  - **Per-column charts** produced as pure data (histograms for numeric columns,
+    top-N value counts for categorical) and rendered as inline SVG.
+  - **Multi-format export** of the post-pipeline table: CSV, TSV, JSON and Markdown.
+  - **Shareable URL state** now round-trips the whole session: parse options, the
+    pipeline, group/join specs, the active panel and small inputs.
+- All Studio logic lives in DOM-free, unit-tested modules (`web/model.ts` +
+  `web/transform.ts`); the test suite grows to **113 tests** across the library and
+  the Studio model.
+
 ## [0.2.0]
 
 ### Added

@@ -23,42 +23,56 @@ stringify([['a', 'b'], ['has,comma', 'ok']])
 // 'a,b\n"has,comma",ok'
 ```
 
-## tinycsv Workbench
+## tinycsv Studio
 
-A small interactive web app ships alongside the library so you can *see* the parser
-working. Paste or upload CSV/TSV (or load one of the built-in samples), tune every
-parse option live, and watch the parsed table, column insights and round-tripped
-output update as you type.
+A full in-browser CSV data workbench ships alongside the library, built entirely on
+`parse` / `stringify`. Paste or upload CSV/TSV (or load a built-in sample), then
+**transform, group, join, chart and export** — organised into five panels:
+**Source · Pipeline · Group & Join · Charts · Export**.
 
-![tinycsv Workbench](docs/workbench.png)
+![tinycsv Studio — charts of a pipeline result](docs/studio.png)
 
-- **Parse controls** map 1:1 to `ParseOptions`: delimiter presets (comma / tab /
-  semicolon / pipe) plus a custom field and an **auto-detect** that sniffs the most
-  likely delimiter, quote char, comment char, trim, skip-empty-lines and a
-  "first row is header" toggle.
-- **Ragged-row detection** flags rows whose field count differs from the header /
-  modal width — the real bug a CSV tool should surface, not hide.
-- **Column insights** infer a type (integer / number / boolean / date / text /
-  empty) per column and show fill rate, distinct count and numeric min/max.
-- **Round-trip export** re-emits the parsed table with full `StringifyOptions`
-  (output delimiter, `quoteAll`, LF/CRLF) and a copy / download button, proving
-  `parse → stringify` is lossless.
-- **Shareable links** encode the options (and small inputs) into the URL.
+- **Source** — parse controls map 1:1 to `ParseOptions`: delimiter presets (comma /
+  tab / semicolon / pipe) plus a custom field and an **auto-detect**, quote char,
+  comment char, trim, skip-empty-lines and a "first row is header" toggle. Column
+  insights infer a type (integer / number / boolean / date / text / empty) per
+  column with fill rate, distinct count and numeric min/max, and ragged rows are
+  flagged against the header / modal width.
+- **Pipeline** — build an ordered list of operations that fold over the parsed
+  table: `filter` (`= ≠ contains > < ≥ ≤`), `sort` (numeric-aware), `select`
+  (keep + reorder), `rename`, `derive` (a tiny `operand OP operand` expression over
+  columns and literals, numeric `+ - * /` or string `&`) and `limit`. An invalid
+  step stops the run and reports why — it never crashes the table.
 
-All of the logic lives in a DOM-free `web/model.ts` that imports the library and is
-unit-tested exactly like it; the DOM layer only renders the model.
+  ![tinycsv Studio — pipeline builder and result](docs/studio-pipeline.png)
+
+- **Group & Join** — group by one column and aggregate others with
+  count / sum / mean / min / max, and inner- or left-**join** a second pasted CSV on
+  a key column.
+- **Charts** — per-column mini-charts generated as pure *data* and rendered as
+  inline SVG: numeric columns become bucketed histograms, categorical columns show
+  their top values.
+- **Export** — the post-pipeline table in **CSV, TSV, JSON** (array of objects) and
+  **Markdown**, with CSV/TSV going through the library's `stringify` (round-trip
+  safe) plus copy / download.
+- **Shareable links** encode the whole session — parse options, the pipeline, the
+  group/join specs, the active panel and small inputs — into the URL.
+
+Every transform, aggregation, join, chart and export is a **pure, DOM-free function**
+in `web/model.ts` (with `web/transform.ts`); the browser layer only renders what the
+model returns, so the whole engine is unit-tested exactly like the library.
 
 ```bash
 npm install
-npm run dev          # start the workbench on a local dev server
+npm run dev          # start the Studio on a local dev server
 npm run build:web    # build the static app into dist-web/
 ```
 
 The app is also packaged as a container (multi-stage Node build served by nginx):
 
 ```bash
-docker build -t tinycsv-workbench .
-docker run --rm -p 8080:80 tinycsv-workbench   # http://localhost:8080
+docker build -t tinycsv-studio .
+docker run --rm -p 8080:80 tinycsv-studio   # http://localhost:8080
 ```
 
 ## Why
@@ -106,21 +120,23 @@ parse('a\tb\n1\t2', { delimiter: '\t' })   // [['a','b'], ['1','2']]
 
 ```bash
 npm install
-npm test            # parse, stringify, round-trip and workbench-model tests
+npm test            # 113 tests: library + Studio model
 npm run build       # ESM + CJS + .d.ts via tsup
 ```
 
-Tests cover quoted fields with commas and newlines, doubled-quote escapes, CRLF/CR endings, empty
-fields and lines, custom delimiters, trimming, trailing fields, object mapping, selective quoting, and
-a parse/stringify round trip — plus the workbench model: delimiter auto-detect, ragged-row detection,
-column type inference and stats, round-trip export and URL state encode/decode. CI runs on Linux and
-Windows across Node 18/20/22, and typechecks and builds the web app.
+**113 tests** cover the library (quoted fields with commas and newlines, doubled-quote escapes,
+CRLF/CR endings, empty fields and lines, custom delimiters, trimming, trailing fields, object
+mapping, selective quoting and a parse/stringify round trip) and the Studio model: delimiter
+auto-detect, ragged-row detection, column type inference and stats, every transform op, group-by
+aggregation, inner/left joins (including missing keys and one-to-many), derive expressions (valid and
+invalid), chart data, every export format round-trip, and URL state encode/decode. CI runs on Linux
+and Windows across Node 18/20/22, and typechecks and builds the web app.
 
 ## Ideas for later
 
 - Streaming parse for very large files.
 - Type coercion hooks (numbers, booleans, dates).
-- A header-rename map.
+- Multi-key and outer joins in the Studio.
 
 ## License
 
